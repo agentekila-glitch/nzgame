@@ -3,7 +3,7 @@
    Город гаснущих фонарей — ядро: утилиты, настройки, ввод, звук.
    Все файлы игры — обычные <script>, общие переменные видны между ними.
    ===================================================================== */
-const VERSION = 'Бета 0.7.2';
+const VERSION = 'Бета 0.7.3';
 const $ = id => document.getElementById(id);
 const T = 32; let VW = 960, VH = 540;     // VW/VH подстраиваются под экран телефона в fitStage()
 let HUD = {t:0, r:0, b:0, l:0};          // отступы HUD от кнопок Telegram/выреза, в единицах кадра
@@ -22,7 +22,7 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let storeHook = null;
 let errShown = 0; // показываем ошибку игроку коротко, чтобы он мог прислать её автору
 function reportError(e){ const msg = (e && (e.message || e.reason && e.reason.message)) || String(e); console.error(e); if (errShown++ < 2 && typeof toast === 'function') toast('Ошибка: ' + msg.slice(0, 90)); }
-addEventListener('error', e => reportError(e.error || e.message));
+addEventListener('error', e => { if (!foreignError(e)) reportError(e.error || e.message); }); // foreignError — в index.html
 addEventListener('unhandledrejection', e => reportError(e.reason));
 const store = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} if (storeHook) storeHook(k, v); } };
 const rnd = (a,b) => a + Math.random()*(b-a);
@@ -31,7 +31,9 @@ const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
 const lerp = (a,b,t) => a + (b-a)*t;
 const approach = (v,t,d) => v < t ? Math.min(t, v+d) : Math.max(t, v-d);
 const hash = (a,b,c) => (((a*73856093) ^ (b*19349663) ^ (c*83492791)) >>> 0);
-const mk = (w,h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+const mk = (w,h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h));
+  if (c.width > 2048) c.getContext('2d', {willReadFrequently:true}); // огромные заготовки держим в обычной памяти, не в видеопамяти (потом режутся на куски)
+  return c; };
 const SANS = 'Nunito, system-ui, sans-serif', SERIF = 'Lora, Georgia, serif';
 const INK = '#231C2B';
 const TEXT_CPS = {slow:26, normal:46, fast:95, instant:100000};
@@ -43,7 +45,7 @@ const KEY_DEF = {
 };
 const ACTIONS = [['left','Движение влево'],['right','Движение вправо'],['jump','Прыжок'],['down','Спрыгнуть вниз'],['sprint','Ускорение (Бег)'],['pause','Пауза'],['journal','Журнал']];
 const SET_DEF = {music:.7, sfx:.8, text:'normal', auto:false, shake:true, vibro:true, assist:true, hints:true,
-  touchUI:'auto', tcSize:1, tcAlpha:.55, tcLayout:'std', tcPos:null, keys:null};
+  gfx:'auto', touchUI:'auto', tcSize:1, tcAlpha:.55, tcLayout:'std', tcPos:null, keys:null};
 const SET = Object.assign({}, SET_DEF, (() => { try { return JSON.parse(store.get('nz.settings') || '{}'); } catch(e){ return {}; } })());
 function keyMap(){ const k = {}; for (const a in KEY_DEF) k[a] = (SET.keys && SET.keys[a]) ? SET.keys[a].slice(0, 2) : KEY_DEF[a].slice(); return k; }
 let KEYS = keyMap();
@@ -75,9 +77,10 @@ const isDown = () => down('down') || touch.down;
 const isSprint = () => down('sprint');
 const isKey = (a, code) => KEYS[a].includes(code);
 // Телефон или компьютер: в Telegram — по платформе, в браузере — по типу указателя.
+const MQ_COARSE = matchMedia('(pointer: coarse)'), MQ_FINE = matchMedia('(pointer: fine)'); // один раз: функцию ниже зовут каждый кадр
 function deviceIsTouch(){
   if (TG.on){ const p = TG.app.platform || ''; if (['android','android_x','ios'].includes(p)) return true; if (p) return false; }
-  return matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
+  return MQ_COARSE.matches && !MQ_FINE.matches;
 }
 function touchUI(){
   if (SET.touchUI === 'on') return true;

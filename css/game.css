@@ -330,3 +330,8 @@ body.touchui .kbwrap{display:none}
 .wdots i.on{background:var(--amber)}
 .wtap{margin:0; font:600 clamp(11px,1.2cqw,13px) var(--sans); color:rgba(244,237,223,.45)}
 @media (prefers-reduced-motion: reduce){ .wcard.in{animation:none; opacity:1; transform:none} .wlamp{animation:none} }
+
+/* ---------- Телефон: убираем то, что заставляет браузер пересчитывать размытие каждый кадр ---------- */
+body.fit .panel.card{backdrop-filter:none; background:rgba(18,16,32,.94)}
+body.fit .emblem, body.fit .logo h1 .t2{animation:none}
+body.fit .emblem{filter:drop-shadow(0 0 12px rgba(255,190,110,.8))}

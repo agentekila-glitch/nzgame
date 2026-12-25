@@ -117,7 +117,7 @@ function segSync(id, val){ for (const b of $(id).children) b.classList.toggle('o
 function syncSettings(){
   $('sMusic').value = Math.round(SET.music*100); $('oMusic').textContent = $('sMusic').value;
   $('sSfx').value = Math.round(SET.sfx*100); $('oSfx').textContent = $('sSfx').value;
-  segSync('sText', SET.text); segSync('sTouchUI', SET.touchUI); segSync('sTcLayout', SET.tcLayout);
+  segSync('sText', SET.text); segSync('sGfx', SET.gfx); segSync('sTouchUI', SET.touchUI); segSync('sTcLayout', SET.tcLayout);
   $('sAuto').checked = SET.auto; $('sAssist').checked = SET.assist; $('sShake').checked = SET.shake; $('sVibro').checked = SET.vibro; $('sHints').checked = SET.hints;
   $('sTcSize').value = Math.round(SET.tcSize*100); $('oTcSize').textContent = $('sTcSize').value + '%';
   $('sTcAlpha').value = Math.round(SET.tcAlpha*100); $('oTcAlpha').textContent = $('sTcAlpha').value + '%';
@@ -127,15 +127,15 @@ function syncSettings(){
 $('sMusic').addEventListener('input', e => { SET.music = e.target.value/100; $('oMusic').textContent = e.target.value; saveSettings(); });
 $('sSfx').addEventListener('input', e => { SET.sfx = e.target.value/100; $('oSfx').textContent = e.target.value; saveSettings(); });
 $('sSfx').addEventListener('change', () => sfx.drop());
-for (const [id, key] of [['sText','text'],['sTouchUI','touchUI'],['sTcLayout','tcLayout']])
-  for (const b of $(id).children) b.addEventListener('click', () => { SET[key] = b.dataset.v; if (key === 'tcLayout') SET.tcPos = null; saveSettings(); syncSettings(); sfx.blip(); });
+for (const [id, key] of [['sText','text'],['sGfx','gfx'],['sTouchUI','touchUI'],['sTcLayout','tcLayout']])
+  for (const b of $(id).children) b.addEventListener('click', () => { SET[key] = b.dataset.v; if (key === 'tcLayout') SET.tcPos = null; saveSettings(); if (key === 'gfx'){ Object.assign(GFX, {cap:1.5, tried:0, stop:false, wait:1.5}); resize(); } syncSettings(); sfx.blip(); });
 for (const [id, key] of [['sAuto','auto'],['sAssist','assist'],['sShake','shake'],['sVibro','vibro'],['sHints','hints']])
   $(id).addEventListener('change', e => { SET[key] = e.target.checked; saveSettings(); sfx.blip(); });
 $('sTcSize').addEventListener('input', e => { SET.tcSize = e.target.value/100; $('oTcSize').textContent = e.target.value + '%'; saveSettings(); applyTouchLayout(); });
 $('sTcAlpha').addEventListener('input', e => { SET.tcAlpha = e.target.value/100; $('oTcAlpha').textContent = e.target.value + '%'; saveSettings(); applyTouchLayout(); });
 $('sTcMove').addEventListener('click', () => startTcEdit());
 $('sTcReset').addEventListener('click', () => { SET.tcPos = null; SET.tcSize = 1; SET.tcAlpha = SET_DEF.tcAlpha; saveSettings(); syncSettings(); toast('Расположение кнопок восстановлено'); });
-$('sReset').addEventListener('click', () => { const keep = {keys:SET.keys, tcPos:SET.tcPos}; Object.assign(SET, SET_DEF, keep); saveSettings(); syncSettings(); toast('Настройки сброшены к стандартным'); });
+$('sReset').addEventListener('click', () => { const keep = {keys:SET.keys, tcPos:SET.tcPos}; Object.assign(SET, SET_DEF, keep); saveSettings(); resize(); syncSettings(); toast('Настройки сброшены к стандартным'); });
 $('sDone').addEventListener('click', closeSettings);
 
 // ---- Переназначение клавиш
@@ -388,16 +388,16 @@ function fitStage(){
     const k = vh/h; HUD = {t:px.t*k, r:px.r*k, b:px.b*k, l:px.l*k};
   }
   st.classList.toggle('short', (full ? parseFloat(st.style.height) : st.clientHeight) < 520);
-  if (vw !== VW || vh !== VH){ VW = vw; VH = vh; resize(); LAYERS = null; }
+  if (vw !== VW || vh !== VH){ VW = vw; VH = vh; resize(); LAYERS = null; } else resize();
   applyTouchLayout();
 }
 addEventListener('resize', fitStage); addEventListener('orientationchange', fitStage);
 try { matchMedia('(orientation: portrait)').addEventListener('change', fitStage); } catch(e){}
 try { screen.orientation.addEventListener('change', fitStage); } catch(e){}
 try { visualViewport.addEventListener('resize', fitStage); } catch(e){}
-let wasPlaying = false, wasTouchOn = null;
+let wasPlaying = false, wasTouchOn = null, fitWait = 0;
 function uiTick(){
-  fitStage();
+  if (--fitWait <= 0){ fitWait = 15; fitStage(); } // подстраховка 4 раза в секунду; на поворот экрана fitStage и так вызывается событием
   const tOn = touchUI();
   if (tOn !== wasTouchOn){ wasTouchOn = tOn; $('stage').classList.toggle('touchon', tOn); document.body.classList.toggle('touchui', tOn); }
   const playing = !!(S && S.mode === 'play' && !G1.paused && !journalOpen && !tcEditing && SCREENS.every(id => $(id).hidden));
@@ -413,12 +413,16 @@ if (Journal.data.scenes['ch3:beacon'] && CHAPTERS.length > 4) unlock(4);
 showMenu();
 if (!tgInit()){ const s = document.getElementById('tgsdk'); if (s) s.addEventListener('load', tgInit); }
 fitStage();
-let lastTs = 0, acc = 0;
+let lastTs = 0, acc = 0, lastDraw = 0;
 function frame(ts){
-  let dt = (ts - lastTs)/1000 || 0; lastTs = ts; dt = Math.min(dt, .1);
-  if (!G1.paused && !splashOn){ acc += dt; let n = 0; while (acc >= STEP && n < 20){ update(STEP); acc -= STEP; n++; } if (n >= 20) acc = 0; }
-  musicTick(); render(); uiTick();
   requestAnimationFrame(frame);
+  // Экран 120 Гц просит кадр каждые 8 мс — вдвое больше работы и нагрева без пользы. На телефоне держим 60.
+  if (ts - lastTs < 10 && ts > lastTs && deviceIsTouch()) return;
+  let dt = (ts - lastTs)/1000 || 0; lastTs = ts; if (S && !G1.paused && !splashOn && !document.hidden) gfxTick(dt); dt = Math.min(dt, .1);
+  if (!G1.paused && !splashOn){ acc += dt; let n = 0; while (acc >= STEP && n < 20){ update(STEP); acc -= STEP; n++; } if (n >= 20) acc = 0; }
+  musicTick();
+  if (!G1.paused || redraw || ts - lastDraw > 200){ redraw = false; lastDraw = ts; render(); } // на паузе картинка стоит — 5 кадров в секунду хватает
+  uiTick();
 }
 requestAnimationFrame(frame);
 if (document.fonts && document.fonts.load){ document.fonts.load(`800 16px Nunito`).catch(() => {}); document.fonts.load(`500 16px Lora`).catch(() => {}); }

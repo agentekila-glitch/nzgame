@@ -5,22 +5,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Город гаснущих фонарей</title>
 <meta name="description" content="Повесть-платформер о фонарщице Ае и городе над туманом. Играй прямо в Telegram.">
+<!-- Без og:title и og:site_name встроенный браузер Telegram на Android сам кидает на странице ошибку («Script error.») -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Город гаснущих фонарей">
+<meta property="og:title" content="Город гаснущих фонарей">
+<meta property="og:description" content="Повесть-платформер о фонарщице Ае и городе над туманом.">
 <script>
 /* Ошибки при загрузке видны прямо на экране: даже если игра не запустилась, игрок увидит, какой файл не загрузился или что сломалось */
-(function(){ var box = null, n = 0;
+/* Чужая ли это ошибка: скрипт Telegram, расширение браузера и т.п. Подробности таких ошибок браузер скрывает («Script error.» без файла),
+   игре они не мешают — пишем в консоль, игрока не пугаем. */
+function foreignError(e){ if (!e || e.type !== 'error' || !('message' in e)) return false;
+  if (e.filename) return e.filename.indexOf(location.origin) !== 0;
+  return !e.error; }
+(function(){ var box = null, n = 0, hideT = 0;
   function show(m){ if (n++ > 5) return; if (!box){ box = document.createElement('div'); box.id = 'bootErr';
     box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:rgba(120,20,30,.94);color:#fff;font:12px/1.45 monospace;padding:8px 10px;border-radius:6px;white-space:pre-wrap;pointer-events:none';
     (document.body || document.documentElement).appendChild(box); }
-    box.textContent += (box.textContent ? '\n' : '') + m; }
+    box.textContent += (box.textContent ? '\n' : '') + m; box.style.display = '';
+    clearTimeout(hideT); hideT = setTimeout(function(){ box.style.display = 'none'; }, 9000); } // не закрываем кнопки навсегда
   window.addEventListener('error', function(e){ var t = e.target;
     if (t && t !== window && (t.src || t.href)){ var u = t.src || t.href; if (u.indexOf('telegram.org') < 0) show('Не загрузился файл: ' + u.split('/').slice(-2).join('/')); return; }
+    if (foreignError(e)){ console.warn('Ошибка чужого скрипта, игра ни при чём:', e.message, e.filename || ''); return; }
     show('Ошибка: ' + (e.message || '') + (e.filename ? ' (' + e.filename.split('/').pop().split('?')[0] + ':' + e.lineno + ')' : '')); }, true);
   window.addEventListener('unhandledrejection', function(e){ var r = e.reason; show('Ошибка: ' + (r && (r.message || r))); });
 })();
 </script>
 <script id="tgsdk" async src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="css/fonts.css?v=0.7.2">
-<link rel="stylesheet" href="css/game.css?v=0.7.2">
+<link rel="stylesheet" href="css/fonts.css?v=0.7.3">
+<link rel="stylesheet" href="css/game.css?v=0.7.3">
 </head>
 <body>
 <div class="splash" id="splash">
@@ -149,6 +161,8 @@
           <div class="srow"><label for="sSfx">Звуковые эффекты</label><input type="range" id="sSfx" min="0" max="100"><output id="oSfx"></output></div>
         </div>
         <div class="tabpanel" data-tab="game" hidden>
+          <div class="srow"><label>Графика<small>Авто: сама снижает чёткость, если телефон не успевает</small></label><div class="seg" id="sGfx">
+            <button data-v="auto">Авто</button><button data-v="high">Красиво</button><button data-v="low">Быстро</button></div></div>
           <div class="srow"><label>Скорость текста</label><div class="seg" id="sText">
             <button data-v="slow">Медленно</button><button data-v="normal">Обычно</button><button data-v="fast">Быстро</button><button data-v="instant">Мгновенно</button></div></div>
           <div class="srow"><label for="sAuto">Авточтение диалогов<small>Реплики переключаются автоматически</small></label><input type="checkbox" class="sw" id="sAuto"></div>
@@ -215,31 +229,31 @@
   <p class="hint">Город гаснущих фонарей · Автор: Ночной Кот · <span>управление: стрелки / A D, прыжок — пробел</span></p>
 </div>
 
-<script src="js/core.js?v=0.7.2"></script>
-<script src="js/characters.js?v=0.7.2"></script>
-<script src="js/engine.js?v=0.7.2"></script>
-<script src="js/mech.js?v=0.7.2"></script>
-<script src="js/render.js?v=0.7.2"></script>
-<script src="chapters/prologue.js?v=0.7.2"></script>
-<script src="chapters/ch1.js?v=0.7.2"></script>
-<script src="chapters/ch2.js?v=0.7.2"></script>
-<script src="chapters/ch3.js?v=0.7.2"></script>
-<script src="chapters/ch4.js?v=0.7.2"></script>
-<script src="chapters/ch5a.js?v=0.7.2"></script>
-<script src="chapters/ch5b.js?v=0.7.2"></script>
-<script src="chapters/ch5.js?v=0.7.2"></script>
-<script src="chapters/ch6a.js?v=0.7.2"></script>
-<script src="chapters/ch6b.js?v=0.7.2"></script>
-<script src="chapters/ch6.js?v=0.7.2"></script>
-<script src="chapters/ch7a.js?v=0.7.2"></script>
-<script src="chapters/ch7b.js?v=0.7.2"></script>
-<script src="chapters/ch7.js?v=0.7.2"></script>
-<script src="chapters/ch8a.js?v=0.7.2"></script>
-<script src="chapters/ch8b.js?v=0.7.2"></script>
-<script src="chapters/ch8x.js?v=0.7.2"></script>
-<script src="chapters/ch8.js?v=0.7.2"></script>
-<script src="js/bios.js?v=0.7.2"></script>
-<script src="js/biostory.js?v=0.7.2"></script>
-<script src="js/ui.js?v=0.7.2"></script>
-<script src="js/words.js?v=0.7.2"></script>
+<script src="js/core.js?v=0.7.3"></script>
+<script src="js/characters.js?v=0.7.3"></script>
+<script src="js/engine.js?v=0.7.3"></script>
+<script src="js/mech.js?v=0.7.3"></script>
+<script src="js/render.js?v=0.7.3"></script>
+<script src="chapters/prologue.js?v=0.7.3"></script>
+<script src="chapters/ch1.js?v=0.7.3"></script>
+<script src="chapters/ch2.js?v=0.7.3"></script>
+<script src="chapters/ch3.js?v=0.7.3"></script>
+<script src="chapters/ch4.js?v=0.7.3"></script>
+<script src="chapters/ch5a.js?v=0.7.3"></script>
+<script src="chapters/ch5b.js?v=0.7.3"></script>
+<script src="chapters/ch5.js?v=0.7.3"></script>
+<script src="chapters/ch6a.js?v=0.7.3"></script>
+<script src="chapters/ch6b.js?v=0.7.3"></script>
+<script src="chapters/ch6.js?v=0.7.3"></script>
+<script src="chapters/ch7a.js?v=0.7.3"></script>
+<script src="chapters/ch7b.js?v=0.7.3"></script>
+<script src="chapters/ch7.js?v=0.7.3"></script>
+<script src="chapters/ch8a.js?v=0.7.3"></script>
+<script src="chapters/ch8b.js?v=0.7.3"></script>
+<script src="chapters/ch8x.js?v=0.7.3"></script>
+<script src="chapters/ch8.js?v=0.7.3"></script>
+<script src="js/bios.js?v=0.7.3"></script>
+<script src="js/biostory.js?v=0.7.3"></script>
+<script src="js/ui.js?v=0.7.3"></script>
+<script src="js/words.js?v=0.7.3"></script>
 </body></html>

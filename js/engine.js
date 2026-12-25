@@ -73,6 +73,7 @@ function parseWorld(ch){
     if (chr === 'E') W.door = {x:x-8, y:y+T-96, w:64, h:96};
     if (chr === 'f') W.fades[c+','+r] = {c, r, t:0, state:'ok', back:0};
   }
+  W.fadeList = Object.values(W.fades);
   parseMech(W, h.out);
   W.lamps.sort((a,b) => a.x - b.x);
   if (W.lamps.length && !ch.lampsStartOut) W.lamps[0].lit = true;
@@ -265,7 +266,7 @@ function stompBounce(p){ p.vy = isJump() ? -820 : -500; p.jumping = isJump(); p.
   hitstop(HITSTOP_STOMP); sfx.stomp(); squash(1.3, .74); camKick(3); buzz(15); }
 function updateWorld(dt, interact){
   const W = S.W, p = S.P;
-  if (S.mode !== 'dialog') for (const f of Object.values(W.fades)){
+  if (S.mode !== 'dialog') for (const f of W.fadeList){
     if (f.state === 'shake'){ f.t += dt; if (f.t > (f.slow ? 1.5 : .55)){ f.state = 'gone'; f.t = 0; sfx.crumble();
       burst(f.c*T + 16, f.r*T + 6, 10, ['#C9B79A','#9A8466','#6E5A44'], {angle:Math.PI/2, spread:1, min:20, max:120, g:600, kind:'paper'}); } }
     else if (f.state === 'gone' && !f.perm){ f.t += dt; if (f.t > 2.8 && !(overlap(p, {x:f.c*T, y:f.r*T - 4, w:T, h:T}))){ f.state = 'ok'; f.back = 1; } }
@@ -488,7 +489,7 @@ function nextLine(){
 function endScene(){
   const sc = S.scene, def = sc.def; S.scene = null; S.prologue = false; $('dlg').classList.remove('on'); S.mode = 'play'; jumpQueued = false; advanceQueued = false;
   for (const kk in keys) if (!isKey('sprint', kk)) keys[kk] = false;
-  for (const f of Object.values(S.W.fades)) if (f.state === 'shake') f.t = 0;
+  for (const f of S.W.fadeList) if (f.state === 'shake') f.t = 0;
   // Пара секунд форы: враг, оказавшийся рядом за время разговора, разворачивается и не бьёт сразу
   const p = S.P; p.safe = 1.5;
   for (const k of S.W.kl) if (!k.dead && Math.abs(k.x - p.x) < 120 && Math.abs(k.y - p.y) < 100) k.dir = Math.sign(k.x - p.x) || 1;

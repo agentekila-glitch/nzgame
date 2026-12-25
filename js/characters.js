@@ -1077,15 +1077,20 @@ function renderVN(){
     if (s.leave){ s.enter = Math.max(0, (s.enter || 0) - 1/14); if (s.enter <= 0){ sc.slots[slot] = null; continue; } }
     else s.enter = Math.min(1, (s.enter || 0) + 1/18);
     const speaking = sc.who === s.who, target = speaking ? 1 : 0; s.lit = s.lit === undefined ? target : approach(s.lit, target, 1/10);
-    const buf = vnCanvas(slot), bx = buf.getContext('2d');
-    bx.setTransform(1,0,0,1,0,0); bx.clearRect(0, 0, buf.width, buf.height);
-    const sc2 = Math.min(1, 640 / VN_H[s.who]);
-    bx.translate(260, 720); bx.scale(sc2, sc2);
-    const L = sc.lines[sc.i] || {};
-    VN_DRAW[s.who](bx, {t:S.time + (slot === 'L' ? 0 : 1.7), blink:((S.time + (slot === 'L' ? 0 : 1.3)) % 4.2) < .13,
-      emo: speaking ? (L.e || '') : (s.emo || ''), talk: speaking && sc.shown < (L.t || '').length});
-    if (speaking) s.emo = L.e || s.emo;
-    bx.setTransform(1,0,0,1,0,0); bx.globalCompositeOperation = 'source-atop'; bx.fillStyle = `rgba(22,16,40,${.5*(1 - s.lit)})`; bx.fillRect(0, 0, buf.width, buf.height); bx.globalCompositeOperation = 'source-over';
+    const buf = vnCanvas(slot), L = sc.lines[sc.i] || {};
+    // Портрет — сотни линий и градиентов. Перерисовываем его 30 раз в секунду у говорящего и 20 у слушающего, а не каждый кадр.
+    const sig = s.who + '|' + (speaking ? L.e || '' : '-') + '|' + s.lit, el = S.time - buf.drawnAt;
+    if (buf.sig !== sig || buf.owner !== s || !(el >= 0 && el < (speaking ? .03 : .047))){
+      buf.sig = sig; buf.owner = s; buf.drawnAt = S.time;
+      const bx = buf.getContext('2d');
+      bx.setTransform(1,0,0,1,0,0); bx.clearRect(0, 0, buf.width, buf.height);
+      const sc2 = Math.min(1, 640 / VN_H[s.who]);
+      bx.translate(260, 720); bx.scale(sc2, sc2);
+      VN_DRAW[s.who](bx, {t:S.time + (slot === 'L' ? 0 : 1.7), blink:((S.time + (slot === 'L' ? 0 : 1.3)) % 4.2) < .13,
+        emo: speaking ? (L.e || '') : (s.emo || ''), talk: speaking && sc.shown < (L.t || '').length});
+      if (speaking) s.emo = L.e || s.emo;
+      bx.setTransform(1,0,0,1,0,0); bx.globalCompositeOperation = 'source-atop'; bx.fillStyle = `rgba(22,16,40,${.5*(1 - s.lit)})`; bx.fillRect(0, 0, buf.width, buf.height); bx.globalCompositeOperation = 'source-over';
+    }
     const e = 1 - Math.pow(1 - s.enter, 3), side = slot === 'L' ? -1 : 1;
     const vk = VH/540, x = VW/2 + ((slot === 'L' ? -240 : 240) + side*(1 - e)*120)*vk, scale = (.94 + .06*s.lit) * .86 * vk, y = VH - (20 - (1 - s.lit)*10)*vk - HUD.b;
     ctx.save(); ctx.globalAlpha = e*a; ctx.translate(x, y); ctx.scale(slot === 'L' ? scale : -scale, scale);

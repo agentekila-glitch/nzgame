@@ -171,8 +171,8 @@ function updateCh6(dt, frozen){
   for (const g of W.gates){
     const on = !!sig[g.id] || W.timed[g.id] > 0, want = g.invert ? !on : on;
     const box = {x:g.c*T, y:g.r0*T, w:g.w*T, h:(g.r1 - g.r0 + 1)*T};
-    if (want && !g.open){ g.open = true; for (let i=0;i<g.w;i++) for (let r=g.r0;r<=g.r1;r++) W.grid[r][g.c + i] = ' '; g.look === 'stone' ? sfx.stone() : sfx.gate(); }
-    else if (!want && g.open && !overlap(p, box)){ g.open = false; for (let i=0;i<g.w;i++) for (let r=g.r0;r<=g.r1;r++) W.grid[r][g.c + i] = 'g'; if (g.look === 'mist'){ if (vis(g.c*T)) sfx.echo(); } else { sfx.grate(); S.shake = .35; camKick(5); } }
+    if (want && !g.open){ g.open = true; for (let i=0;i<g.w;i++) for (let r=g.r0;r<=g.r1;r++) W.grid[r][g.c + i] = ' '; tilesChanged(g.c, g.c + g.w - 1, g.r0, g.r1); g.look === 'stone' ? sfx.stone() : sfx.gate(); }
+    else if (!want && g.open && !overlap(p, box)){ g.open = false; for (let i=0;i<g.w;i++) for (let r=g.r0;r<=g.r1;r++) W.grid[r][g.c + i] = 'g'; tilesChanged(g.c, g.c + g.w - 1, g.r0, g.r1); if (g.look === 'mist'){ if (vis(g.c*T)) sfx.echo(); } else { sfx.grate(); S.shake = .35; camKick(5); } }
     g.k = approach(g.k, g.open ? 1 : 0, dt*(g.open ? (g.look === 'stone' ? .6 : g.look === 'mist' ? 2.5 : 1.6) : g.look === 'mist' ? 3 : 7));
   }
   if (frozen) return;
